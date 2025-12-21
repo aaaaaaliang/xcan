@@ -3,152 +3,71 @@
 <head>
   <meta charset="UTF-8" />
   <title>XCAN 控制台</title>
-
-  <!-- Vue 3 CDN -->
   <script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
-
   <style>
-    body {
-      font-family: Consolas, monospace;
-      background: #111;
-      color: #eee;
-      padding: 20px;
-    }
-
-    h2, h3 {
-      margin-top: 0;
-    }
-
-    button {
-      margin: 5px;
-      padding: 6px 12px;
-      cursor: pointer;
-    }
-
-    .running {
-      color: #00ff7f;
-      font-weight: bold;
-    }
-
-    .stopped {
-      color: #ff4d4f;
-      font-weight: bold;
-    }
-
-    .panel {
-      margin-bottom: 20px;
-      padding: 10px;
-      border: 1px solid #444;
-    }
-
-    .trace {
-      background: #000;
-      padding: 10px;
-      border: 1px solid #333;
-      max-height: 300px;
-      overflow-y: auto;
-      font-size: 13px;
-    }
-
-    .trace li {
-      list-style: none;
-      margin-bottom: 4px;
-    }
+    body { font-family: Consolas, monospace; background:#111; color:#eee; padding:20px; }
+    button { margin:5px; padding:6px 12px; cursor:pointer; }
+    .panel { margin-bottom: 20px; padding: 10px; border: 1px solid #444; }
+    .trace { background:#000; padding:10px; border:1px solid #333; max-height:320px; overflow-y:auto; font-size:13px; }
+    .trace li { list-style:none; margin-bottom:4px; }
+    .tx { color: #ffd666; }
+    .rx { color: #95de64; }
   </style>
 </head>
-
 <body>
 <div id="app">
-
   <h2>XCAN 控制台</h2>
 
-  <!-- ===== 状态面板 ===== -->
-  <div class="panel">
-    <p>
-      状态：
-      <span :class="running ? 'running' : 'stopped'">
-        {{ running ? 'RUNNING' : 'STOPPED' }}
-      </span>
-    </p>
-    <p>CAN ID: 0x{{ canId.toString(16) }}</p>
-    <p>Period: {{ period }} s</p>
-  </div>
-
-  <!-- ===== 控制按钮 ===== -->
   <div class="panel">
     <button @click="start">▶ Start</button>
     <button @click="stop">⏹ Stop</button>
-    <button @click="setFast">⚡ Fast (0.1s)</button>
-    <button @click="setSlow">🐢 Slow (1s)</button>
+    <button @click="sendTest">📤 Send Test Frame</button>
   </div>
 
-  <!-- ===== CAN Trace ===== -->
   <div class="panel">
     <h3>CAN Trace（最近 {{ canFrames.length }} 条）</h3>
     <ul class="trace">
-      <li v-for="(f, idx) in canFrames" :key="idx">
-        [0x{{ f.can_id.toString(16) }}]
-        {{ f.data.join(' ') }}
+      <li v-for="(f, idx) in canFrames" :key="idx" :class="f.direction">
+        [{{ f.direction.toUpperCase() }}] [0x{{ Number(f.can_id).toString(16) }}]
+        {{ (f.data || []).join(' ') }}
       </li>
     </ul>
   </div>
-
 </div>
 
 <script>
-const { createApp } = Vue
+const { createApp } = Vue;
 
 createApp({
   data() {
     return {
-      running: false,
-      canId: 0,
-      period: 0,
       canFrames: [],
       ws: null,
-    }
+    };
   },
-
   methods: {
     async start() {
-      await fetch('http://127.0.0.1:8000/start', { method: 'POST' })
+      await fetch('http://127.0.0.1:8000/start', { method: 'POST' });
     },
-
     async stop() {
-      await fetch('http://127.0.0.1:8000/stop', { method: 'POST' })
+      await fetch('http://127.0.0.1:8000/stop', { method: 'POST' });
     },
-
-    async setFast() {
-      await fetch('http://127.0.0.1:8000/period/0.1', { method: 'POST' })
+    async sendTest() {
+      await fetch('http://127.0.0.1:8000/send_test', { method: 'POST' });
     },
-
-    async setSlow() {
-      await fetch('http://127.0.0.1:8000/period/1', { method: 'POST' })
-    },
-
     connectWS() {
-      this.ws = new WebSocket('ws://127.0.0.1:8000/ws/status')
-
+      this.ws = new WebSocket('ws://127.0.0.1:8000/ws/status');
       this.ws.onmessage = (e) => {
-        const data = JSON.parse(e.data)
-        this.running = data.running
-        this.canId = data.can_id
-        this.period = data.period
-        this.canFrames = data.can_frames || []
-      }
-
-      this.ws.onclose = () => {
-        console.log('WS closed, retry in 1s')
-        setTimeout(this.connectWS, 1000)
-      }
+        const data = JSON.parse(e.data);
+        this.canFrames = data.can_frames || [];
+      };
+      this.ws.onclose = () => setTimeout(this.connectWS, 1000);
     }
   },
-
   mounted() {
-    this.connectWS()
+    this.connectWS();
   }
-}).mount('#app')
+}).mount('#app');
 </script>
-
 </body>
 </html>

@@ -1,19 +1,26 @@
-from api.xcan import XCAN
 from collections import deque
+from api.xcan import XCAN
+from core.ecu.fake_ecu import FakeECU
+from core.client import CanClient
 
-# ===== 全局唯一实例 =====
+# 全局唯一实例
 xc = XCAN()
 
-# ===== CAN 环形缓冲区 =====
-CAN_BUFFER_SIZE = 50
+# 环形缓冲区：保存最近 200 条 CAN
+CAN_BUFFER_SIZE = 200
 can_buffer = deque(maxlen=CAN_BUFFER_SIZE)
+fake_ecu = FakeECU(xc.adapter)
 
-# ===== CAN 回调 =====
-def on_can_event(event):
+def on_can_event(evt):
     can_buffer.append({
-        "can_id": event.can_id,
-        "data": event.data
+        "ts": evt.ts,
+        "can_id": evt.can_id,
+        "data": evt.data,
+        "is_extended_id": evt.is_extended_id,
+        "direction": evt.direction,
     })
 
-# ===== 订阅 CAN 总线 =====
-xc.bus.subscribe(on_can_event)
+# 订阅事件总线
+xc.subscribe(on_can_event)
+xc.subscribe(fake_ecu.on_can_event)
+client = CanClient(xc)

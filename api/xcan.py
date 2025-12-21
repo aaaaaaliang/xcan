@@ -1,23 +1,21 @@
-import time
-from core.bus import EventBus
-from core.can_sim import CANSimulator
+from core.bus.bus import EventBus
+from core.adapters.python_can import PythonCanAdapter
+
 
 class XCAN:
     def __init__(self):
-        self.bus = EventBus()
-        self.sim = CANSimulator(self.bus)
+        self.event_bus = EventBus()
+        self.adapter = PythonCanAdapter(self.event_bus)
 
     def start(self):
-        self.sim.start()
+        self.adapter.start()
 
     def stop(self):
-        self.sim.stop()
+        self.adapter.stop()
 
-    def set_can_id(self, can_id: int):
-        self.sim.set_can_id(can_id)
+    def subscribe(self, handler):
+        self.event_bus.subscribe(handler)
 
-    def set_period(self, period: float):
-        self.sim.set_period(period)
-
-    def wait(self, seconds: float):
-        time.sleep(seconds)
+    def send_test_frame(self, can_id: int = 0x123):
+        # 发一条固定测试帧（前端能看到）
+        self.adapter.send(can_id, [1, 2, 3, 4, 5, 6, 7, 8])
