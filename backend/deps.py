@@ -8,6 +8,7 @@ xc = XCAN()
 
 # 环形缓冲区：保存最近 200 条 CAN
 CAN_BUFFER_SIZE = 200
+# 双端队列
 can_buffer = deque(maxlen=CAN_BUFFER_SIZE)
 fake_ecu = FakeECU(xc.adapter)
 
